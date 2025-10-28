@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lista de Tareas Escolares 💗</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(270deg, #ffe6f2, #ffd6eb, #ffe6f2);
+      background-size: 400% 400%;
+      animation: moverFondo 10s ease infinite;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    @keyframes moverFondo {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      width: 340px;
+    }
+
+    .card {
+      background: #fff;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(255, 105, 180, 0.2);
+      text-align: center;
+      animation: fadeIn 0.6s ease;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    h2, h3 {
+      color: #d63384;
+    }
+
+    input {
+      padding: 10px;
+      width: 85%;
+      margin: 8px 0;
+      border: 1px solid #ffb6c1;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 15px;
+      margin: 5px;
+      border: none;
+      background: #ff7eb9;
+      color: white;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #ff4fa3;
+    }
+
+    .logout {
+      background: #ffa1c9;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #ffe4ef;
+      margin: 6px 0;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #8b006b;
+    }
+
+    li button {
+      background: #ffb3d1;
+      color: #fff;
+    }
+
+    #login-message {
+      color: #d63384;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- LOGIN -->
+    <div id="login-section" class="card">
+      <h2>💗 Iniciar Sesión</h2>
+      <input type="text" id="username" placeholder="Nombre de usuario" />
+      <input type="password" id="password" placeholder="Contraseña" />
+      <button id="register-btn">Registrarse</button>
+      <button id="login-btn">Entrar</button>
+      <p id="login-message"></p>
+    </div>
+
+    <!-- APLICACIÓN -->
+    <div id="app-section" class="hidden card">
+      <h2>🌸 Bienvenida, <span id="user"></span> 💕</h2>
+      <button id="logout-btn" class="logout">Cerrar sesión</button>
+
+      <h3>📚 Lista de Tareas del Colegio</h3>
+      <div class="task-input">
+        <input type="text" id="task" placeholder="Nueva tarea..." />
+        <button id="add-btn">Agregar</button>
+      </div>
+
+      <ul id="task-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    // Elementos del DOM
+    const loginSection = document.getElementById("login-section");
+    const appSection = document.getElementById("app-section");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const loginBtn = document.getElementById("login-btn");
+    const registerBtn = document.getElementById("register-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const message = document.getElementById("login-message");
+    const userDisplay = document.getElementById("user");
+
+    const taskInput = document.getElementById("task");
+    const addBtn = document.getElementById("add-btn");
+    const taskList = document.getElementById("task-list");
+
+    // --- REGISTRO ---
+    registerBtn.addEventListener("click", () => {
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      if (!username || !password) {
+        message.textContent = "Por favor, completá todos los campos 💕";
+        return;
+      }
+
+      const users = JSON.parse(localStorage.getItem("users")) || {};
+
+      if (users[username]) {
+        message.textContent = "Este usuario ya existe 🌸";
+      } else {
+        users[username] = password;
+        localStorage.setItem("users", JSON.stringify(users));
+        message.textContent = "Cuenta creada con éxito 💗";
+      }
+    });
+
+    // --- LOGIN ---
+    loginBtn.addEventListener("click", () => {
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value.trim();
+      const users = JSON.parse(localStorage.getItem("users")) || {};
+
+      if (users[username] && users[username] === password) {
+        sessionStorage.setItem("activeUser", username); // guarda sesión activa
+        mostrarApp(username);
+      } else {
+        message.textContent = "Usuario o contraseña incorrectos 💔";
+      }
+    });
+
+    // --- MOSTRAR APP ---
+    function mostrarApp(username) {
+      loginSection.classList.add("hidden");
+      appSection.classList.remove("hidden");
+      userDisplay.textContent = username;
+      cargarTareas(username);
+    }
+
+    // --- LOGOUT ---
+    logoutBtn.addEventListener("click", () => {
+      sessionStorage.removeItem("activeUser");
+      loginSection.classList.remove("hidden");
+      appSection.classList.add("hidden");
+    });
+
+    // --- TAREAS ---
+    addBtn.addEventListener("click", () => {
+      const tarea = taskInput.value.trim();
+      if (!tarea) return;
+
+      const username = sessionStorage.getItem("activeUser");
+      const tareas = obtenerTareas(username);
+      tareas.push(tarea);
+      localStorage.setItem(`tareas_${username}`, JSON.stringify(tareas));
+      taskInput.value = "";
+      cargarTareas(username);
+    });
+
+    function cargarTareas(username) {
+      const tareas = obtenerTareas(username);
+      taskList.innerHTML = "";
+      tareas.forEach((tarea, i) => {
+        const li = document.createElement("li");
+        li.textContent = tarea;
+        const btn = document.createElement("button");
+        btn.textContent = "❌";
+        btn.addEventListener("click", () => eliminarTarea(username, i));
+        li.appendChild(btn);
+        taskList.appendChild(li);
+      });
+    }
+
+    function eliminarTarea(username, index) {
+      const tareas = obtenerTareas(username);
+      tareas.splice(index, 1);
+      localStorage.setItem(`tareas_${username}`, JSON.stringify(tareas));
+      cargarTareas(username);
+    }
+
+    function obtenerTareas(username) {
+      return JSON.parse(localStorage.getItem(`tareas_${username}`)) || [];
+    }
+
+    // --- SESIÓN ACTIVA ---
+    const activeUser = sessionStorage.getItem("activeUser");
+    if (activeUser) {
+      mostrarApp(activeUser);
+    }
+  </script>
+</body>
+</html>
